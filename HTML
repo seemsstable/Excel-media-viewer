@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Excel Photo Extractor</title>
+<style>
+:root{font-family:"Segoe UI",Arial,sans-serif;color:#1c2935;background:#f5f7f9;font-size:15px;--accent:#17644f;--border:#dce2e7;--muted:#63717d}
+*{box-sizing:border-box}body{margin:0}main{max-width:1200px;margin:auto;padding:36px 24px 60px}h1{margin:0;font-size:32px;letter-spacing:-.8px}h2{font-size:19px;margin:0}p{margin:8px 0;line-height:1.5}small,.muted{color:var(--muted)}header{margin-bottom:24px}.panel{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:18px}.drop{border:2px dashed #9bb8af;background:#f3faf7;text-align:center;padding:25px 12px;border-radius:10px;cursor:pointer}.drop.over{background:#d8f2e8}.drop strong{font-size:17px}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,.button{font:inherit;font-weight:600;padding:10px 16px;border:1px solid var(--border);border-radius:7px;background:white;color:#263643;cursor:pointer;text-decoration:none;display:inline-block}.primary{color:white;background:var(--accent);border-color:var(--accent)}button:hover,.button:hover{filter:brightness(.96)}button:disabled{opacity:.45;cursor:not-allowed}select,input[type=search]{padding:9px 12px;border:1px solid var(--border);border-radius:7px;background:white;font:inherit;color:inherit}input[type=search]{min-width:190px;flex:1}#status{margin:12px 0 0;min-height:22px}.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.summary{font-weight:600;margin-bottom:12px}.group{margin:23px 0 12px}.group-title{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:10px 0}.group-title h2{color:#204b42}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:13px}.item{background:white;border:1px solid var(--border);border-radius:10px;overflow:hidden;min-width:0}.thumb{width:100%;height:210px;background:#edf0f2;display:flex;justify-content:center;align-items:center;border:0;border-radius:0;padding:10px;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:contain}.thumb .filetype{font-size:22px;color:#687681}.detail{padding:12px}.name{font-weight:600;overflow-wrap:anywhere;margin:0 0 5px}.meta{font-size:13px;margin:3px 0;color:#586774}.detail .button{font-size:13px;padding:6px 9px;margin-top:9px}.tag{display:inline-block;background:#eaf3ef;border-radius:5px;color:#205c4c;padding:3px 7px;font-size:12px}.warn{background:#fff5e4;border:1px solid #eed5a8;border-radius:9px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}.hidden{display:none!important}dialog{width:min(94vw,1050px);max-height:95vh;border:0;border-radius:12px;padding:16px;box-shadow:0 14px 70px #0005}dialog::backdrop{background:#17242ed9}dialog img{display:block;max-width:100%;max-height:74vh;margin:10px auto;object-fit:contain}dialog .actions{justify-content:space-between}dialog iframe{width:100%;height:70vh;border:1px solid var(--border);border-radius:7px;background:#eef0f2;margin:10px 0;display:block}.pdf-card{flex-direction:column;gap:10px;background:#f9f3f3}.pdf-mark{color:#9b3138;font-weight:700;font-size:29px;border:2px solid #d7a9ad;border-radius:6px;padding:12px 19px;background:white}.pdf-view{font-size:14px;color:#8b3137;font-weight:600}.viewer-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}dialog h2{overflow-wrap:anywhere}footer{margin-top:22px;color:var(--muted);font-size:13px;line-height:1.5}a:focus,button:focus,input:focus,select:focus{outline:2px solid #2c8e74;outline-offset:2px}@media(max-width:600px){main{padding:22px 12px}.panel{padding:14px}h1{font-size:26px}.grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px}.thumb{height:175px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Excel Photo Extractor</h1><p class="muted">Recover and view original photos and PDF attachments, mapped to their worksheet and annexure.</p></header>
+<section class="panel">
+<input id="files" type="file" accept=".xlsx,.xlsm,.xltx,.xltm" multiple hidden>
+<div id="drop" class="drop" role="button" tabindex="0"><strong>Choose Excel workbooks</strong><p>or drop .xlsx / .xlsm files here</p><small>Files are processed locally in your browser. No upload or installation.</small></div>
+<p id="status" role="status">Select one or more workbooks to begin.</p>
+</section>
+<section id="controls" class="panel hidden">
+<div id="summary" class="summary"></div>
+<div class="toolbar">
+<select id="bookFilter" aria-label="Workbook"><option value="">All workbooks</option></select>
+<select id="sheetFilter" aria-label="Worksheet"><option value="">All worksheets</option></select>
+<input type="search" id="search" placeholder="Find photo, worksheet or annexure" aria-label="Search evidence">
+<button id="export" class="primary">Export evidence ZIP</button>
+</div>
+<p class="muted"><small>Click a photo to enlarge it or a PDF to read it. Export includes original files organized by workbook and sheet, a visual index and CSV mapping.</small></p>
+</section>
+<div id="warnings" class="warn hidden"></div>
+<div id="gallery"></div>
+<footer>Annexure numbers are inferred from sheet names (e.g. K-8, SL-7.1, F-3). Other sheets retain their exact names. The cell shown is the top-left attachment anchor, not a confirmed transaction reference. Embedded icon previews are excluded. Legacy .xls, externally linked files and newer in-cell image formats are not supported.</footer>
+</main>
+<dialog id="lightbox"><div class="actions"><h2 id="lightTitle"></h2><button id="close">Close</button></div><p id="lightMeta" class="muted"></p><img id="lightImg" class="hidden" alt="Extracted original image"><iframe id="lightPdf" class="hidden" title="Embedded PDF"></iframe><p id="pdfHelp" class="muted hidden"><small>If the PDF viewer is blank, use Open PDF in new tab or download the original.</small></p><div class="viewer-actions"><a id="lightDownload" class="button primary">Download original</a><a id="pdfOpen" class="button hidden" target="_blank" rel="noopener noreferrer">Open PDF in new tab</a></div></dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), enc=new TextEncoder(), dec=new TextDecoder("utf-8"), legacy=new TextDecoder("windows-1252");
+const arr=x=>Array.from(x||[]), elements=(node,name)=>arr(node.getElementsByTagNameNS("*",name)), first=(node,name)=> node?elements(node,name)[0]:null;
+const attr=(n,local)=>{if(!n)return null;return arr(n.attributes).find(a=>a.localName===local && (a.namespaceURI||local!=="id"))?.value??n.getAttribute(local);};
+const xml=(bytes)=>{const doc=new DOMParser().parseFromString(dec.decode(bytes),"application/xml");if(doc.getElementsByTagName("parsererror").length)throw Error("Invalid workbook XML");return doc;};
+const view=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
+const u16=(b,o)=>view(b).getUint16(o,true),u32=(b,o)=>view(b).getUint32(o,true);
+const concat=parts=>{let len=parts.reduce((n,a)=>n+a.length,0),out=new Uint8Array(len),off=0;for(const a of parts){out.set(a,off);off+=a.length}return out;};
+const resolve=(base,t)=>{if(t.startsWith("/"))base="";else base=base.slice(0,base.lastIndexOf("/")+1);let r=[];for(const p of (base+t).split("/")){if(p==="..")r.pop();else if(p&&p!==".")r.push(p);}return r.join("/");};
+const relPath=p=>{const last=p.lastIndexOf("/")+1;return p.slice(0,last)+"_rels/"+p.slice(last)+".rels";};
+const base=p=>p.split(/[\\/]/).pop();
+class Zip {
+ constructor(bytes){
+  this.bytes=bytes;this.entries=new Map();
+  let e=-1;for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--){if(u32(bytes,i)===0x06054b50&&i+22+u16(bytes,i+20)===bytes.length){e=i;break;}}
+  if(e<0)throw Error("Not a supported Excel ZIP workbook (possibly encrypted or legacy .xls).");
+  const total=u16(bytes,e+10);let p=u32(bytes,e+16);
+  if(total===65535||p===0xffffffff)throw Error("ZIP64 workbooks are not supported.");
+  for(let i=0;i<total;i++){
+   if(u32(bytes,p)!==0x02014b50)throw Error("Invalid ZIP directory");
+   const nl=u16(bytes,p+28),ex=u16(bytes,p+30),co=u16(bytes,p+32),name=dec.decode(bytes.subarray(p+46,p+46+nl));
+   this.entries.set(name,{flags:u16(bytes,p+8),method:u16(bytes,p+10),packed:u32(bytes,p+20),size:u32(bytes,p+24),offset:u32(bytes,p+42)});p+=46+nl+ex+co;
+  }
+ }
+ has(n){return this.entries.has(n);}
+ async get(n){
+  const q=this.entries.get(n);if(!q)throw Error("Missing internal file: "+n);
+  if(q.flags&1)throw Error("Encrypted ZIP entry");
+  if(q.size>350*1024*1024)throw Error("Internal file exceeds 350 MB limit");
+  const a=this.bytes,p=q.offset;
+  if(u32(a,p)!==0x04034b50)throw Error("Invalid ZIP entry");
+  const off=p+30+u16(a,p+26)+u16(a,p+28),raw=a.subarray(off,off+q.packed);
+  let data;if(q.method===0)data=raw;else if(q.method===8)data=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());else throw Error("Unsupported ZIP compression");
+  if(data.length!==q.size)throw Error("ZIP entry size mismatch");
+  return data;
+ }
+ async rels(n){const p=relPath(n);if(!this.has(p))return new Map();const rs=xml(await this.get(p));return new Map(elements(rs,"Relationship").map(e=>{let t=e.getAttribute("Target"),external=e.getAttribute("TargetMode")==="External";return[e.getAttribute("Id"),{type:e.getAttribute("Type").split("/").pop(),external,path:external?t:resolve(n,t)}]}));}
+}
+function olePayload(d){
+ if(d.length<512||u32(d,0)!==0xe011cfd0||u32(d,4)!==0xe11ab1a1)throw Error("Unsupported OLE container");
+ const sz=2**u16(d,30),ms=2**u16(d,32),limit=Math.floor(d.length/sz)-1,END=0xfffffffa;
+ if(![512,4096].includes(sz)||ms!==64)throw Error("Unsupported OLE sector size");
+ const sector=n=>{if(n>=limit||n<0)throw Error("Invalid OLE sector");return d.subarray((n+1)*sz,(n+2)*sz);};
+ const fatIds=[];for(let i=0;i<109;i++){let n=u32(d,76+4*i);if(n<END)fatIds.push(n);}
+ let ds=u32(d,68),seen=new Set();
+ while(ds<END){if(seen.has(ds))throw Error("Invalid OLE DIFAT");seen.add(ds);const s=sector(ds);for(let i=0;i<sz-4;i+=4){let n=u32(s,i);if(n<END)fatIds.push(n);}ds=u32(s,sz-4);}
+ const ints=b=>{let v=[];for(let i=0;i+4<=b.length;i+=4)v.push(u32(b,i));return v;};
+ const fat=ints(concat(fatIds.map(sector)));
+ const chain=(n,table,get,maxLen=350*1024*1024)=>{let parts=[],visited=new Set(),size=0;while(n<END){if(n>=table.length||visited.has(n))throw Error("Broken OLE sector chain");visited.add(n);let s=get(n);size+=s.length;if(size>maxLen)throw Error("OLE stream too large");parts.push(s);n=table[n];}return concat(parts);};
+ const dirs=chain(u32(d,48),fat,sector),root=dirs.subarray(0,128),mini=chain(u32(root,116),fat,sector),mf=ints(chain(u32(d,60),fat,sector));
+ for(let i=0;i+128<=dirs.length;i+=128){
+  const e=dirs.subarray(i,i+128),l=u16(e,64);
+  if(e[66]!==2||l<2||l>64)continue;
+  const name=new TextDecoder("utf-16le").decode(e.subarray(0,l-2));
+  if(!name.toLowerCase().endsWith("ole10native"))continue;
+  const size=u32(e,120),start=u32(e,116);
+  if(size>350*1024*1024)throw Error("OLE payload too large");
+  const raw=(size<4096?chain(start,mf,n=>mini.subarray(n*ms,(n+1)*ms)):chain(start,fat,sector)).subarray(0,size);
+  let off=6;
+  function zstring(){let end=raw.indexOf(0,off);if(end<0)throw Error("Invalid OLE package metadata");let value=legacy.decode(raw.subarray(off,end));off=end+1;return value;}
+  let name1=zstring();zstring();off+=8;zstring();
+  if(off+4>raw.length)throw Error("OLE package has no original file");
+  let bytes=u32(raw,off);off+=4;
+  if(!bytes||off+bytes>raw.length)throw Error("OLE package data is incomplete or linked");
+  return {name:base(name1)||"attachment",data:raw.slice(off,off+bytes)};
+ }
+ throw Error("No extractable original file (Ole10Native stream not found)");
+}
+function kind(d,name){
+ const s=(...a)=>a.every((x,i)=>d[i]===x);
+ if(s(255,216,255))return {ext:".jpg",mime:"image/jpeg",preview:true};
+ if(s(137,80,78,71,13,10,26,10))return {ext:".png",mime:"image/png",preview:true};
+ if(s(71,73,70,56))return {ext:".gif",mime:"image/gif",preview:true};
+ if(s(66,77))return {ext:".bmp",mime:"image/bmp",preview:true};
+ if(s(82,73,70,70)&&String.fromCharCode(...d.subarray(8,12))==="WEBP")return {ext:".webp",mime:"image/webp",preview:true};
+ if(s(37,80,68,70,45))return {ext:".pdf",mime:"application/pdf",preview:false,pdf:true};
+ if(s(73,73,42,0)||s(77,77,0,42))return {ext:".tiff",mime:"image/tiff",preview:false};
+ return {ext:"",mime:"application/octet-stream",preview:false};
+}
+function annexure(sheet){
+ let s=sheet.trim();const m=s.match(/^(?:annexure\s*(?:no\.?\s*)?[:\-]?\s*)?([A-Za-z]{1,7}\s*[-.]?\s*\d+(?:\.\d+)*)(?=$|[\s:–—-])/i);
+ return m?m[1].replace(/\s+/g,"").toUpperCase():"—";
+}
+function col(n){let s="";n++;while(n>0){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26);}return s;}
+function anchor(n){const f=first(n,"from");if(!f)return"—";const r=first(f,"row"),c=first(f,"col");if(!r||!c)return"—";let ri=Number(r.textContent),ci=Number(c.textContent);return Number.isInteger(ri)&&Number.isInteger(ci)&&ri>=0&&ci>=0&&ri<1048576&&ci<16384?col(ci)+(ri+1):"—";}
+function safe(s){return s.replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").replace(/[. ]+$/g,"").slice(0,160)||"unnamed";}
+function makeItem(book,sheet,name,data,source,cell,hidden,objectName=""){
+ const k=kind(data,name);if(k.ext&&!/\.[a-z0-9]{1,8}$/i.test(name))name+=k.ext;
+ return {book,sheet,annex:annexure(sheet),name:safe(name),data,source,cell,hidden,objectName,...k,url:URL.createObjectURL(new Blob([data],{type:k.mime}))};
+}
+async function readBook(file,book){
+ const zip=new Zip(new Uint8Array(await file.arrayBuffer())),wb="xl/workbook.xml",workbook=xml(await zip.get(wb)),rels=await zip.rels(wb),out=[],warnings=[];
+ async function scanSheet(s){
+  const sheet=s.getAttribute("name"),hidden=s.getAttribute("state")||"visible",r=rels.get(attr(s,"id"));
+  if(!r||r.external)return;
+  const sr=await zip.rels(r.path);
+  if(![...sr.values()].some(x=>x.type==="drawing"||x.type==="oleObject"||x.type==="vmlDrawing"||x.type==="image"))return;
+  let root=xml(await zip.get(r.path)),used=new Set(),oleShapes=new Set(),olePreviews=new Set();
+  let objects=elements(root,"oleObject").sort((a,b)=>Number(!!first(b,"objectPr"))-Number(!!first(a,"objectPr")));
+  for(const o of objects){
+   const id=attr(o,"id"),shape=o.getAttribute("shapeId");
+   if(shape)oleShapes.add(shape);
+   const preview=first(o,"objectPr");
+   if(preview){let previewId=attr(preview,"id");let rel=sr.get(previewId);if(rel)olePreviews.add(rel.path);}
+   if(!id||used.has(id+":"+shape))continue;used.add(id+":"+shape);
+   const target=sr.get(id);
+   if(!target||target.external){warnings.push(sheet+": OLE attachment is externally linked or missing.");continue;}
+   try{const pkg=olePayload(await zip.get(target.path));out.push(makeItem(book,sheet,pkg.name,pkg.data,"OLE attachment",anchor(o),hidden,base(target.path)));}
+   catch(e){warnings.push(sheet+" / "+base(target.path)+": "+e.message);}
+  }
+  const drawingSeen=new Set();
+  for(const [id,dp] of sr){
+   if(dp.type!=="drawing"||dp.external)continue;
+   try{
+    const dr=await zip.rels(dp.path),doc=xml(await zip.get(dp.path));
+    for(const pic of elements(doc,"pic")){
+     const cnv=first(pic,"cNvPr"),shape=cnv?.getAttribute("id")||"",blip=first(pic,"blip"),rid=attr(blip,"embed"),link=attr(blip,"link");
+     if(oleShapes.has(shape))continue;
+     if(!rid){if(link)warnings.push(sheet+": externally linked picture not included.");continue;}
+     let item=dr.get(rid);
+     if(!item||item.external){warnings.push(sheet+": picture data missing or externally linked.");continue;}
+     if(olePreviews.has(item.path))continue;
+     let a=pic.parentElement;while(a&&!["oneCellAnchor","twoCellAnchor","absoluteAnchor"].includes(a.localName))a=a.parentElement;
+     const cell=anchor(a),key=dp.path+":"+shape+":"+rid+":"+cell;
+     if(drawingSeen.has(key))continue;drawingSeen.add(key);
+     try{const data=await zip.get(item.path);out.push(makeItem(book,sheet,base(item.path),data,"Inserted picture",cell,hidden,cnv?.getAttribute("name")||""));}
+     catch(e){warnings.push(sheet+" / "+base(item.path)+": "+e.message);}
+    }
+   }catch(e){warnings.push(sheet+" / "+base(dp.path)+": "+e.message);}
+  }
+ }
+ const sheets=elements(workbook,"sheet");
+ for(let i=0;i<sheets.length;i++){const s=sheets[i];$("status").textContent="Reading "+book+" — "+s.getAttribute("name")+" ("+(i+1)+"/"+sheets.length+")";try{await scanSheet(s);}catch(e){warnings.push(s.getAttribute("name")+": "+e.message);}}
+ if([...zip.entries.keys()].some(n=>n.includes("richData/")))warnings.push("A newer in-cell image format may be present; those images are not extracted.");
+ return{out,warnings};
+}
+let items=[],warnings=[],loading=false;
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function options(select,values,all){let old=select.value;select.replaceChildren(new Option(all,""));for(const v of values)select.add(new Option(v,v));if(values.includes(old))select.value=old;}
+function selected(){let b=$("bookFilter").value,s=$("sheetFilter").value,q=$("search").value.trim().toLowerCase();return items.filter(x=>(!b||x.book===b)&&(!s||x.sheet===s)&&(!q||[x.name,x.book,x.sheet,x.annex,x.cell,x.objectName].join(" ").toLowerCase().includes(q)));}
+function showLight(x){
+ $("lightTitle").textContent=x.name;$("lightMeta").textContent=x.book+" · Sheet "+x.sheet+" · Annexure "+x.annex+" · Anchor "+x.cell;
+ const img=$("lightImg"),pdf=$("lightPdf"),open=$("pdfOpen"),help=$("pdfHelp");
+ img.classList.toggle("hidden",!!x.pdf);pdf.classList.toggle("hidden",!x.pdf);open.classList.toggle("hidden",!x.pdf);help.classList.toggle("hidden",!x.pdf);
+ if(x.pdf){img.removeAttribute("src");pdf.src=x.url;open.href=x.url;}else{pdf.removeAttribute("src");img.src=x.url;open.removeAttribute("href");}
+ $("lightDownload").href=x.url;$("lightDownload").download=x.name;$("lightbox").showModal();
+}
+function show(){
+ const list=selected(),gallery=$("gallery");gallery.replaceChildren();
+ $("summary").textContent=list.length+" of "+items.length+" attachment"+(items.length===1?"":"s")+" · "+new Set(items.map(x=>x.book+"\0"+x.sheet)).size+" worksheets · "+items.filter(x=>x.source==="OLE attachment").length+" OLE attachments · "+items.filter(x=>x.pdf).length+" PDF"+(items.filter(x=>x.pdf).length===1?"":"s");
+ $("export").disabled=!items.length||loading;
+ if(!list.length){gallery.append(el("p","muted",items.length?"No results for the selected filters.":"No supported attachments found."));return;}
+ let groups=new Map();for(const x of list){const key=x.book+"\0"+x.sheet;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
+ for(const group of groups.values()){
+  const f=group[0],section=el("section","group"),head=el("div","group-title");
+  head.append(el("h2","",f.sheet),el("span","tag","Annexure "+f.annex),el("small","",f.book+" · "+group.length+" file"+(group.length===1?"":"s")+(f.hidden!=="visible"?" · hidden sheet":"")));section.append(head);
+  const grid=el("div","grid");
+  for(const x of group){
+   let card=el("article","item"),thumb=el(x.preview||x.pdf?"button":"div",x.pdf?"thumb pdf-card":"thumb");
+   if(x.preview){let im=el("img");im.src=x.url;im.alt=x.name;im.loading="lazy";im.onerror=()=>{thumb.replaceChildren(el("span","filetype","Preview unavailable"));};thumb.append(im);thumb.title="View full image";thumb.onclick=()=>showLight(x);}else if(x.pdf){thumb.append(el("span","pdf-mark","PDF"),el("span","pdf-view","View PDF"));thumb.title="Read PDF";thumb.onclick=()=>showLight(x);}else thumb.append(el("span","filetype",x.ext?x.ext.slice(1).toUpperCase():"FILE"));
+   const detail=el("div","detail");detail.append(el("div","name",x.name),el("p","meta",x.source+" · Anchor "+x.cell),el("p","meta",x.data.length>=1024*1024?(x.data.length/(1024*1024)).toFixed(2)+" MB":Math.ceil(x.data.length/1024)+" KB"));
+   const a=el("a","button","Download original");a.href=x.url;a.download=x.name;detail.append(a);card.append(thumb,detail);grid.append(card);
+  }
+  section.append(grid);gallery.append(section);
+ }
+}
+async function load(files){
+ if(loading||!files.length)return;loading=true;$("export").disabled=true;
+ for(const x of items)URL.revokeObjectURL(x.url);items=[];warnings=[];$("gallery").replaceChildren();$("controls").classList.add("hidden");$("warnings").classList.add("hidden");
+ let names=new Set();
+ for(const f of files){
+  let name=f.name,n=2;while(names.has(name))name=f.name+" ("+(n++)+")";names.add(name);
+  try{const x=await readBook(f,name);items.push(...x.out);warnings.push(...x.warnings.map(w=>name+" — "+w));}
+  catch(e){warnings.push(name+" — "+e.message);}
+ }
+ loading=false;options($("bookFilter"),[...new Set(items.map(x=>x.book))],"All workbooks");options($("sheetFilter"),[...new Set(items.map(x=>x.sheet))],"All worksheets");$("bookFilter").value="";$("sheetFilter").value="";$("search").value="";
+ $("controls").classList.remove("hidden");$("status").textContent="Finished: "+items.length+" attachment"+(items.length===1?"":"s")+" recovered from "+files.length+" workbook"+(files.length===1?"":"s")+".";
+ if(warnings.length){$("warnings").textContent="Extraction notes ("+warnings.length+"):\n"+warnings.join("\n");$("warnings").classList.remove("hidden");}
+ show();
+}
+$("files").onchange=e=>{load(arr(e.target.files));e.target.value="";};$("drop").onclick=()=>$("files").click();$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("files").click();}};
+for(const type of ["dragover","dragenter"])$("drop").addEventListener(type,e=>{e.preventDefault();$("drop").classList.add("over");});
+for(const type of ["dragleave","drop"])$("drop").addEventListener(type,e=>{e.preventDefault();$("drop").classList.remove("over");});
+$("drop").addEventListener("drop",e=>load(arr(e.dataTransfer.files)));$("bookFilter").onchange=()=>{let book=$("bookFilter").value;options($("sheetFilter"),[...new Set(items.filter(x=>!book||x.book===book).map(x=>x.sheet))],"All worksheets");show();};$("sheetFilter").onchange=show;$("search").oninput=show;$("close").onclick=()=>$("lightbox").close();$("lightbox").addEventListener("close",()=>{$("lightPdf").removeAttribute("src");$("lightImg").removeAttribute("src");});
+const crcTable=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;crcTable[i]=c>>>0;}
+function crc32(b){let c=0xffffffff;for(let i=0;i<b.length;i++)c=crcTable[(c^b[i])&255]^(c>>>8);return(c^0xffffffff)>>>0;}
+function zipStore(entries){
+ const local=[],central=[];let offset=0,cs=0;
+ if(entries.length>=65535)throw Error("Too many attachments for ZIP export");
+ for(const e of entries){const name=enc.encode(e.path),data=e.data,crc=crc32(data),lh=new Uint8Array(30),cd=new Uint8Array(46),l=view(lh),c=view(cd);
+  l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);l.setUint16(12,33,true);l.setUint32(14,crc,true);l.setUint32(18,data.length,true);l.setUint32(22,data.length,true);l.setUint16(26,name.length,true);
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(14,33,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,offset,true);
+  local.push(lh,name,data);central.push(cd,name);offset+=lh.length+name.length+data.length;cs+=cd.length+name.length;
+  if(offset>0xffffffff)throw Error("ZIP output exceeds 4 GB");
+ }
+ const end=new Uint8Array(22),v=view(end);v.setUint32(0,0x06054b50,true);v.setUint16(8,entries.length,true);v.setUint16(10,entries.length,true);v.setUint32(12,cs,true);v.setUint32(16,offset,true);
+ return new Blob([...local,...central,end],{type:"application/zip"});
+}
+const esc=s=>String(s).replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+const hrefPath=s=>s.split("/").map(encodeURIComponent).join("/");
+const csv=s=>{let v=String(s);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+$("export").onclick=async()=>{
+ if(!items.length||loading)return;$("export").disabled=true;$("status").textContent="Preparing organized evidence ZIP…";await new Promise(r=>setTimeout(r,20));
+ try{
+  const entries=[],groups=new Map(),paths=new Set(),rows=[["Workbook","Worksheet","Annexure","Anchor","Attachment type","Original filename","Object name","Export path"]];
+  for(const x of items){let folder=safe(x.book.replace(/\.(xlsx|xlsm|xltx|xltm)$/i,""))+"/"+safe(x.sheet),name=x.name,p=folder+"/"+name,n=2;while(paths.has(p.toLowerCase()))p=folder+"/"+(n++)+"_"+name;paths.add(p.toLowerCase());entries.push({path:p,data:x.data});rows.push([x.book,x.sheet,x.annex,x.cell,x.source,x.name,x.objectName,p]);
+   let key=x.book+"\0"+x.sheet;if(!groups.has(key))groups.set(key,[]);groups.get(key).push({x,p});
+  }
+  let sections="";for(const group of groups.values()){
+   const f=group[0].x;sections+="<section><h2>"+esc(f.book)+" — "+esc(f.sheet)+" (Annexure "+esc(f.annex)+")</h2><div class=grid>";
+   for(const {x,p} of group){let href=esc(hrefPath(p));sections+='<article>'+(x.preview?'<a href="'+href+'" target="_blank" rel="noopener"><img loading="lazy" alt="'+esc(x.name)+'" src="'+href+'"></a>':x.pdf?'<a href="'+href+'" target="_blank" rel="noopener noreferrer" class="file pdf">PDF · View document</a>':'<div class=file>Supporting file</div>')+'<strong>'+esc(x.name)+'</strong><p>'+esc(x.source+' · Anchor '+x.cell)+'</p><a download href="'+href+'">Download original</a></article>';}
+   sections+="</div></section>";
+  }
+  const index='<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Excel evidence index</title><style>body{font:15px Segoe UI,Arial,sans-serif;max-width:1200px;margin:auto;padding:24px;color:#20312f;background:#f5f7f6}h2{font-size:19px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px}article{background:#fff;border:1px solid #dce3df;border-radius:9px;padding:12px;overflow-wrap:anywhere}img,.file{display:block;width:100%;height:220px;object-fit:contain;background:#eee;margin-bottom:10px}.file{display:grid;place-items:center}p{color:#62716a}a{color:#17644f}.pdf{background:#f9f0f0;color:#8b3137;font-weight:bold;text-decoration:none;border-radius:5px}section{margin-top:28px}</style><h1>Excel evidence index</h1><p>'+items.length+' extracted attachments. Click a photo to see it at original size, or open a PDF to read it. Extract the entire ZIP before opening this index.</p><p><a href="evidence-mapping.csv">CSV evidence mapping</a></p>'+sections+(warnings.length?'<h2>Extraction notes</h2><p>'+warnings.map(esc).join('<br>')+'</p>':"")+'</html>';
+  entries.push({path:"index.html",data:enc.encode(index)},{path:"evidence-mapping.csv",data:enc.encode("\ufeff"+rows.map(r=>r.map(csv).join(",")).join("\r\n"))});
+  const blob=zipStore(entries),url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download="Excel Evidence.zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);$("status").textContent="Export prepared: "+items.length+" attachments, visual index and CSV mapping.";
+ }catch(e){$("status").textContent="Export failed: "+e.message;}
+ finally{$("export").disabled=false;}
+};
+</script>
+</body>
+</html>
